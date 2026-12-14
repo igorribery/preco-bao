@@ -50,6 +50,8 @@
   // parar na página web do convite quando recebe o link https).
   var CODIGO = DESTINO.split('/').pop();
   var APP = 'whatsapp://chat?code=' + CODIGO;
+  var CELULAR = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   function umaVez(chave) {
     try {
@@ -82,6 +84,11 @@
     }
     // Dá tempo de o evento sair, tenta abrir o app e, se em 2s a página
     // continuar na tela (app não abriu), cai no link normal do convite.
+    // No computador o link do app não funciona: vai direto ao convite.
+    if (!CELULAR) {
+      setTimeout(function () { saindo = false; tocouEm = 0; location.href = url; }, 350);
+      return false;
+    }
     setTimeout(function () {
       location.href = APP;
       setTimeout(function () {
