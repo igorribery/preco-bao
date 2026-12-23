@@ -6,7 +6,7 @@ import amazonfoto from "./assets/amazonFoto.avif";
 
 // ====================== CONFIG (EDITE AQUI) ======================
 const LINKS = {
-  whatsapp: "https://chat.whatsapp.com/KksMxUlIoWPBCehzfJBRPe",
+  whatsapp: "https://chat.whatsapp.com/LYqrYdKaqnFHjMljVvuWY3",
   telegram: "https://t.me/precobao1",
 };
 
