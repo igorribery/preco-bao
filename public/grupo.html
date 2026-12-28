@@ -25,6 +25,10 @@
   .nota{margin:0;color:#7a8499;font-size:13px}
   .vip{margin:16px 0 0;padding:14px 0 0;border-top:1px dashed #e3e6ee;font-size:16px;line-height:1.4;font-weight:700;color:#13203f}
   .vip b{color:#e06a00}
+  [hidden]{display:none!important}
+  .falta{margin:16px 0 0;padding:16px 14px;border-radius:16px;background:#e9fbf0;font-size:19px;line-height:1.35;font-weight:700}
+  .falta b{color:#128c45;white-space:nowrap}
+  .naoabriu{margin:20px 0 0;font-size:15px;font-weight:700}
   @media (prefers-reduced-motion:reduce){a.botao{animation:none}}
 </style>
 <script>
@@ -69,7 +73,22 @@
     tocouEm = 0;
     if (umaVez('pb_abriu')) fbq('trackCustom', 'AbriuWhatsApp', { content_name: 'grupo_whatsapp', content_category: ondeTocou });
   }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) abriu(); });
+  // Saiu da tela = o app abriu: cancela o plano B, senão quem volta do
+  // WhatsApp seria mandado de novo para o convite no navegador.
+  var planoB = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { clearTimeout(planoB); abriu(); }
+  });
+
+  // "ConviteNoNavegador": o app não abriu direto e a pessoa foi pelo link
+  // do convite (como = 'botao' ou 'automatico'). Um por sessão.
+  function convite(como) {
+    clearTimeout(planoB);
+    tocouEm = 0;
+    if (umaVez('pb_convite')) fbq('trackCustom', 'ConviteNoNavegador', { content_name: 'grupo_whatsapp', content_category: como });
+  }
+  // Link normal, sem preventDefault: o toque da pessoa ajuda o app a abrir.
+  window.pbConvite = function () { convite('botao'); return true; };
   window.addEventListener('pagehide', abriu);
 
   // O Lead só conta quando a pessoa toca em "Entrar no grupo" (um por sessão).
@@ -82,20 +101,23 @@
     if (umaVez('pb_lead')) {
       fbq('track', 'Lead', { content_name: 'grupo_whatsapp', content_category: onde }, { eventID: 'pb-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
     }
-    // Dá tempo de o evento sair, tenta abrir o app e, se em 2s a página
-    // continuar na tela (app não abriu), cai no link normal do convite.
+    // Dá tempo de o evento sair, mostra o passo que falta e tenta abrir o app.
+    // Se em 4s a página continuar na tela (app não abriu), vai ao convite.
     // No computador o link do app não funciona: vai direto ao convite.
     if (!CELULAR) {
       setTimeout(function () { saindo = false; tocouEm = 0; location.href = url; }, 350);
       return false;
     }
+    document.getElementById('passo1').hidden = true;
+    document.getElementById('passo2').hidden = false;
+    window.scrollTo(0, 0);
     setTimeout(function () {
+      planoB = setTimeout(function () {
+        if (document.hidden) return;
+        convite('automatico');
+        setTimeout(function () { location.href = url; }, 350);
+      }, 4000);
       location.href = APP;
-      setTimeout(function () {
-        saindo = false;
-        // Não conta como "abriu" a saída para o link de reserva.
-        if (!document.hidden) { tocouEm = 0; location.href = url; }
-      }, 2000);
     }, 350);
     return false;
   };
@@ -106,6 +128,7 @@
 <body>
 <main>
   <img class="logo" src="/grupo/logo.jpg" alt="Preço Bão" width="112" height="112">
+  <div id="passo1">
   <p class="selo">🔥 CUPONS TODO DIA</p>
   <h1>PARE DE PAGAR <b>CARO!</b></h1>
 
@@ -117,6 +140,17 @@
   <p class="nota">Grátis • você sai quando quiser</p>
 
   <p class="vip">Entra no nosso grupo <b>VIP</b> e recebe as melhores promoções todos os dias!</p>
+  </div>
+
+  <!-- Aparece depois do toque, enquanto o WhatsApp abre -->
+  <div id="passo2" role="status" hidden>
+    <p class="selo">ABRINDO O WHATSAPP...</p>
+    <h1>FALTA SÓ <b>1 PASSO!</b></h1>
+    <p class="falta">Quando o WhatsApp abrir, toque em <b>Entrar no grupo</b></p>
+    <p class="naoabriu">O WhatsApp não abriu?</p>
+    <a class="botao" href="https://chat.whatsapp.com/LYqrYdKaqnFHjMljVvuWY3" onclick="return pbConvite()">Toque aqui para abrir</a>
+    <p class="nota">Grátis • você sai quando quiser</p>
+  </div>
 
 </main>
 <script>
